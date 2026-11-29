@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 
+const languageNames = {'en': 'English', 'si': 'සිංහල', 'ta': 'தமிழ்'};
+
 final ValueNotifier<Locale> appLocale = ValueNotifier<Locale>(
   const Locale('en'),
 );
