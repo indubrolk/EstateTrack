@@ -10,6 +10,33 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
+  String get home => 'முகப்பு';
+
+  @override
+  String get attendance => 'வருகை';
+
+  @override
+  String get workers => 'தொழிலாளர்கள்';
+
+  @override
+  String get profile => 'சுயவிவரம்';
+
+  @override
+  String get fieldSupervisor => 'கள மேற்பார்வையாளர்';
+
+  @override
+  String get workAssignment => 'பணியிடம்';
+
+  @override
+  String get region => 'பிராந்தியம்';
+
+  @override
+  String get appLanguage => 'செயலியின் மொழி';
+
+  @override
+  String get signOut => 'வெளியேறு';
+
+  @override
   String get appName => 'EstateTrack';
 
   @override

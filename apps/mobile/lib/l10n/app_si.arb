@@ -1,6 +1,15 @@
 
 {
   "@@locale": "si",
+  "home": "මුල් පිටුව",
+  "attendance": "පැමිණීම",
+  "workers": "සේවකයන්",
+  "profile": "පැතිකඩ",
+  "fieldSupervisor": "ක්ෂේත්‍ර අධීක්ෂක",
+  "workAssignment": "සේවා අනුයුක්තිය",
+  "region": "කලාපය",
+  "appLanguage": "යෙදුමේ භාෂාව",
+  "signOut": "ඉවත් වන්න",
   "appName": "EstateTrack",
   "appSubtitle": "ස්මාර්ට් වැවිලි කළමනාකරණ පද්ධතිය",
   "localStorage": "දේශීය දත්ත ගබඩාව සක්‍රීයයි",

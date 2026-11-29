@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/locale_controller.dart';
 import '../../../l10n/app_localizations.dart';
+import '../supervisor_session.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.onLogin});
 
-  final VoidCallback? onLogin;
+  final ValueChanged<SupervisorSession>? onLogin;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -19,7 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _showPin = false;
   bool _submitted = false;
-  String _division = 'upper';
+  MusterDivision _division = MusterDivision.upper;
   Locale? _lastLocale;
 
   static const green = Color(0xFF12633B);
@@ -53,7 +54,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // UI demo only. No real authentication yet.
     if (widget.onLogin != null) {
-      widget.onLogin!();
+      widget.onLogin!(
+        SupervisorSession(
+          supervisorId: _usernameController.text.trim(),
+          division: _division,
+        ),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.loginDemo)),
@@ -123,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _divisionButton(String division, String label) {
+  Widget _divisionButton(MusterDivision division) {
     final selected = _division == division;
 
     return Expanded(
@@ -131,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
         selected: selected,
         button: true,
         child: InkWell(
-          key: ValueKey('division-$division'),
+          key: ValueKey('division-${division.name}'),
           onTap: () => setState(() {
             _division = division;
           }),
@@ -149,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    label,
+                    division.label(AppLocalizations.of(context)!),
                     style: TextStyle(
                       color: selected ? green : dark,
                       fontWeight: FontWeight.w600,
@@ -226,9 +232,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: Row(
                       children: [
-                        _languageButton('en', 'English'),
-                        _languageButton('si', 'සිංහල'),
-                        _languageButton('ta', 'தமிழ்'),
+                        for (final language in languageNames.entries)
+                          _languageButton(language.key, language.value),
                       ],
                     ),
                   ),
@@ -548,9 +553,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           Row(
                             children: [
-                              _divisionButton('upper', l10n.upperDivision),
+                              _divisionButton(MusterDivision.upper),
                               const SizedBox(width: 9),
-                              _divisionButton('valley', l10n.valleyDivision),
+                              _divisionButton(MusterDivision.valley),
                             ],
                           ),
 

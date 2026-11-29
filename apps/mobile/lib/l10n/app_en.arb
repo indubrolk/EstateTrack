@@ -1,6 +1,15 @@
 
 {
   "@@locale": "en",
+  "home": "Home",
+  "attendance": "Attendance",
+  "workers": "Workers",
+  "profile": "Profile",
+  "fieldSupervisor": "Field supervisor",
+  "workAssignment": "Work assignment",
+  "region": "Region",
+  "appLanguage": "App language",
+  "signOut": "Sign out",
   "appName": "EstateTrack",
   "appSubtitle": "Smart Plantation Management System",
   "localStorage": "LOCAL STORAGE ACTIVE",

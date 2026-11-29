@@ -9,6 +9,7 @@ import 'l10n/app_localizations.dart';
 
 // Screens
 import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/supervisor_session.dart';
 import 'features/home/presentation/home_screen.dart';
 
 // import 'features/attendance/presentation/attendance_screen.dart';
@@ -34,7 +35,7 @@ class EstateTrackApp extends StatefulWidget {
 }
 
 class _EstateTrackAppState extends State<EstateTrackApp> {
-  bool _isLoggedIn = false;
+  SupervisorSession? _session;
 
   @override
   Widget build(BuildContext context) {
@@ -63,14 +64,13 @@ class _EstateTrackAppState extends State<EstateTrackApp> {
           ),
 
           // First screen
-          home: _isLoggedIn
-              ? const HomeScreen()
-              : LoginScreen(
-                  onLogin: () {
-                    setState(() {
-                      _isLoggedIn = true;
-                    });
-                  },
+          home: _session == null
+              ? LoginScreen(
+                  onLogin: (session) => setState(() => _session = session),
+                )
+              : HomeScreen(
+                  session: _session!,
+                  onSignOut: () => setState(() => _session = null),
                 ),
         );
       },
