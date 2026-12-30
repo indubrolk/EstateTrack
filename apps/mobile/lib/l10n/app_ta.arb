@@ -1,6 +1,15 @@
 
 {
   "@@locale": "ta",
+  "home": "முகப்பு",
+  "attendance": "வருகை",
+  "workers": "தொழிலாளர்கள்",
+  "profile": "சுயவிவரம்",
+  "fieldSupervisor": "கள மேற்பார்வையாளர்",
+  "workAssignment": "பணியிடம்",
+  "region": "பிராந்தியம்",
+  "appLanguage": "செயலியின் மொழி",
+  "signOut": "வெளியேறு",
   "appName": "EstateTrack",
   "appSubtitle": "நவீன தோட்ட முகாமைத்துவ அமைப்பு",
   "localStorage": "உள்ளூர் தரவுச் சேமிப்பு செயலில் உள்ளது",

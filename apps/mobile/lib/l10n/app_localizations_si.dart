@@ -10,6 +10,33 @@ class AppLocalizationsSi extends AppLocalizations {
   AppLocalizationsSi([String locale = 'si']) : super(locale);
 
   @override
+  String get home => 'මුල් පිටුව';
+
+  @override
+  String get attendance => 'පැමිණීම';
+
+  @override
+  String get workers => 'සේවකයන්';
+
+  @override
+  String get profile => 'පැතිකඩ';
+
+  @override
+  String get fieldSupervisor => 'ක්ෂේත්‍ර අධීක්ෂක';
+
+  @override
+  String get workAssignment => 'සේවා අනුයුක්තිය';
+
+  @override
+  String get region => 'කලාපය';
+
+  @override
+  String get appLanguage => 'යෙදුමේ භාෂාව';
+
+  @override
+  String get signOut => 'ඉවත් වන්න';
+
+  @override
   String get appName => 'EstateTrack';
 
   @override

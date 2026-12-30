@@ -9,6 +9,7 @@ import {
   X,
   FileText,
   MessageSquare,
+  Trash2,
 } from "lucide-react";
 import {
   DIVISIONS,
@@ -23,6 +24,31 @@ import {
 } from "../lib/estate";
 import { Modal, Field, Pill, Empty } from "./UI";
 const sum = (rows, k) => rows.reduce((a, b) => a + b[k], 0);
+function ReportChart({ data, unit, title }) {
+  const max = Math.max(1, ...data.map((d) => d.value)),
+    total = data.reduce((a, d) => a + d.value, 0);
+  return (
+    <figure className="report-chart" aria-label={title}>
+      <figcaption>
+        <span>{title}</span>
+        <b>
+          {num(total, unit === "kg" ? 1 : 2)} {unit}
+        </b>
+      </figcaption>
+      {data.map((d) => (
+        <div className="bar-row" key={d.label}>
+          <span>{d.label}</span>
+          <div className="bar-track">
+            <i style={{ width: (d.value / max) * 100 + "%" }} />
+          </div>
+          <b>
+            {num(d.value, unit === "kg" ? 1 : 0)} {unit}
+          </b>
+        </div>
+      ))}
+    </figure>
+  );
+}
 function PeriodFields({ from, to, setFrom, setTo }) {
   return (
     <div className="form-grid">
@@ -132,22 +158,37 @@ function Generate({ data, date, close, commit, select }) {
     </Modal>
   );
 }
-function Sheet({ s, canApprove, close, commit }) {
+function Sheet({ s, canApprove, canDelete, close, commit }) {
   const [worker, setWorker] = useState(s.rows[0]?.id),
-    [slip, setSlip] = useState(false);
+    [slip, setSlip] = useState(false),
+    [rejecting, setRejecting] = useState(false),
+    [reason, setReason] = useState(""),
+    [deleting, setDeleting] = useState(false);
   const row = s.rows.find((r) => r.id === worker);
-  const decide = (status) =>
+  const decide = (status, note) =>
     commit(
       (prev) => ({
         ...prev,
         sheets: prev.sheets.map((item) =>
-          item.id === s.id ? { ...item, status } : item,
+          item.id === s.id ? { ...item, status, note } : item,
         ),
       }),
       "Wage sheet " + status.toLowerCase(),
+      s.division + " · " + s.id + (note ? " · " + note : ""),
+      "Payroll",
+    );
+  const remove = () => {
+    commit(
+      (prev) => ({
+        ...prev,
+        sheets: prev.sheets.filter((item) => item.id !== s.id),
+      }),
+      "Wage sheet deleted",
       s.division + " · " + s.id,
       "Payroll",
     );
+    close();
+  };
   return (
     <Modal
       title={slip ? "Worker wage slip" : "Wage sheet details"}
@@ -163,6 +204,15 @@ function Sheet({ s, canApprove, close, commit }) {
         </div>
         <Pill value={s.status} />
       </div>
+      {s.note && (
+        <p className="sheet-note">
+          <MessageSquare size={14} />
+          <span>
+            <b>{s.status === "Rejected" ? "Rejection reason" : "Note"}:</b>{" "}
+            {s.note}
+          </span>
+        </p>
+      )}
       {slip && row ? (
         <>
           <label className="field no-print">
@@ -252,7 +302,66 @@ function Sheet({ s, canApprove, close, commit }) {
               </tbody>
             </table>
           </div>
+          {rejecting && (
+            <form
+              className="reject-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!reason.trim()) return;
+                decide("Rejected", reason.trim());
+                setRejecting(false);
+              }}
+            >
+              <Field label="Reason for rejection">
+                <input
+                  autoFocus
+                  required
+                  maxLength={300}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="e.g. Harvest weights for Block 3 need checking"
+                />
+              </Field>
+              <div className="actions">
+                <button type="button" className="btn" onClick={() => setRejecting(false)}>
+                  Cancel
+                </button>
+                <button className="btn reject" disabled={!reason.trim()}>
+                  <X size={15} />
+                  Confirm rejection
+                </button>
+              </div>
+            </form>
+          )}
+          {deleting && (
+            <div className="reject-form">
+              <p className="error" role="alert">
+                Delete wage sheet {s.id}? Attendance records are not affected.
+              </p>
+              <div className="actions">
+                <button className="btn" onClick={() => setDeleting(false)}>
+                  Cancel
+                </button>
+                <button className="btn reject" onClick={remove}>
+                  <Trash2 size={15} />
+                  Delete sheet
+                </button>
+              </div>
+            </div>
+          )}
           <div className="actions">
+            {s.status !== "Approved" && canDelete && !deleting && (
+              <button
+                className="btn reject"
+                onClick={() => {
+                  setDeleting(true);
+                  setRejecting(false);
+                }}
+              >
+                <Trash2 size={15} />
+                Delete
+              </button>
+            )}
             <button
               className="btn"
               onClick={() =>
@@ -284,11 +393,14 @@ function Sheet({ s, canApprove, close, commit }) {
               <Download size={15} />
               Export CSV
             </button>
-            {s.status === "Pending review" && canApprove && (
+            {s.status === "Pending review" && canApprove && !rejecting && (
               <>
                 <button
                   className="btn reject"
-                  onClick={() => decide("Rejected")}
+                  onClick={() => {
+                    setRejecting(true);
+                    setDeleting(false);
+                  }}
                 >
                   <X size={15} />
                   Reject
@@ -409,6 +521,7 @@ export function Payroll({ data, date, commit }) {
         <Sheet
           s={selected}
           canApprove={["Administrator", "Estate Manager"].includes(data.role)}
+          canDelete={data.role !== "Field Supervisor"}
           close={() => setId(null)}
           commit={commit}
         />
@@ -507,6 +620,18 @@ export function Reports({ data, date }) {
   const visible = valid ? rows : [],
     last = Math.max(0, Math.ceil(visible.length / 20) - 1),
     p = Math.min(page, last);
+  const sheetDivision = Object.fromEntries(
+    approved.map((s) => [s.id, s.division]),
+  );
+  const chart = DIVISIONS.map((d) => ({
+    label: d,
+    value: visible
+      .filter((r) => (report === "EPF / ETF" ? sheetDivision[r[6]] : r[1]) === d)
+      .reduce(
+        (a, r) => a + (report === "EPF / ETF" ? r[3] + r[4] + r[5] : r[5]),
+        0,
+      ),
+  }));
   return (
     <>
       <div className="page-title">
@@ -584,6 +709,19 @@ export function Reports({ data, date }) {
             </p>
           </div>
         </div>
+        {visible.length > 0 && (
+          <ReportChart
+            data={chart}
+            unit={report === "Productivity" ? "kg" : "LKR"}
+            title={
+              report === "Productivity"
+                ? "Harvest by division"
+                : report === "Wages"
+                  ? "Net wages by division"
+                  : "EPF / ETF contributions by division"
+            }
+          />
+        )}
         {visible.length ? (
           <div className="table-wrap">
             <table>

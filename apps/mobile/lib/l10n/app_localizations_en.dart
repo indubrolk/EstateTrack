@@ -10,6 +10,33 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get home => 'Home';
+
+  @override
+  String get attendance => 'Attendance';
+
+  @override
+  String get workers => 'Workers';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get fieldSupervisor => 'Field supervisor';
+
+  @override
+  String get workAssignment => 'Work assignment';
+
+  @override
+  String get region => 'Region';
+
+  @override
+  String get appLanguage => 'App language';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
   String get appName => 'EstateTrack';
 
   @override

@@ -107,10 +107,70 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
       await tester.enterText(find.byKey(const ValueKey('pin')), '1234');
       await tapVisible(tester, find.byType(ElevatedButton));
-      expect(find.text(strings.loginDemo), findsOneWidget);
+      await tapVisible(tester, find.byType(NavigationDestination).last);
+      expect(find.text('SUP-4029'), findsOneWidget);
+      expect(find.text(strings.upperDivision), findsOneWidget);
+      expect(find.text(strings.regionName), findsOneWidget);
+      await tester.scrollUntilVisible(find.text(strings.signOut), 160);
+      await tapVisible(tester, find.text(strings.signOut));
+      expect(find.text(strings.appSubtitle), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'profile follows the signed-in supervisor, division and language',
+    (tester) async {
+      await openApp(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('username')),
+        ' SUP-8172 ',
+      );
+      await tester.enterText(find.byKey(const ValueKey('pin')), '4628');
+      await tapVisible(tester, find.byKey(const ValueKey('division-valley')));
+      await tapVisible(tester, find.byType(ElevatedButton));
+      await tapVisible(tester, find.widgetWithIcon(IconButton, Icons.person));
+
+      expect(find.text('SUP-8172'), findsOneWidget);
+      expect(find.text('Valley West #02'), findsOneWidget);
+      expect(find.text('4628'), findsNothing);
+      await tapVisible(tester, find.widgetWithText(ChoiceChip, 'தமிழ்'));
+      final tamil = await AppLocalizations.delegate.load(const Locale('ta'));
+      expect(find.text(tamil.valleyDivision), findsOneWidget);
+      expect(find.text(tamil.appLanguage), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+      );
+      expect(find.text('TA'), findsOneWidget);
+      await tapVisible(tester, find.byType(NavigationDestination).last);
+      await tapVisible(tester, find.text(tamil.signOut));
+      expect(find.text(tamil.login), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const ValueKey('pin')))
+            .controller!
+            .text,
+        isEmpty,
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('username')),
+        'SUP-1820',
+      );
+      await tester.enterText(find.byKey(const ValueKey('pin')), '9516');
+      await tapVisible(tester, find.byType(ElevatedButton));
+      await tapVisible(tester, find.byType(NavigationDestination).last);
+      expect(find.text('SUP-1820'), findsOneWidget);
+      expect(find.text(tamil.upperDivision), findsOneWidget);
+      expect(find.text('SUP-8172'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('unsupported language does not replace the current locale', () {
     changeLanguage('si');

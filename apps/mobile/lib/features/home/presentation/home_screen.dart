@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/locale_controller.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../attendance/presentation/attendance_screen.dart';
+import '../../auth/supervisor_session.dart';
+import '../../profile/presentation/profile_screen.dart';
 import '../../workers/presentation/workers_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.session, required this.onSignOut});
+
+  final SupervisorSession session;
+  final VoidCallback onSignOut;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -16,7 +23,6 @@ class _HomeScreenState extends State<HomeScreen> {
   static const Color background = Color(0xFFF7F9FF);
 
   int _selectedIndex = 0;
-  String _language = 'EN';
 
   // Development-only mock data.
   final int totalCrew = 48;
@@ -57,6 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _header() {
+    final strings = AppLocalizations.of(context)!;
+    final language = Localizations.localeOf(context).languageCode;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Column(
@@ -65,10 +73,10 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const Icon(Icons.eco, color: green, size: 28),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'EstateTrack · Home',
-                  style: TextStyle(
+                  '${strings.appName} · ${strings.home}',
+                  style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.bold,
                     color: dark,
@@ -76,14 +84,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               PopupMenuButton<String>(
-                initialValue: _language,
-                onSelected: (value) {
-                  setState(() => _language = value);
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'EN', child: Text('English')),
-                  PopupMenuItem(value: 'SI', child: Text('සිංහල')),
-                  PopupMenuItem(value: 'TA', child: Text('தமிழ்')),
+                tooltip: strings.appLanguage,
+                initialValue: language,
+                onSelected: changeLanguage,
+                itemBuilder: (context) => [
+                  for (final entry in languageNames.entries)
+                    PopupMenuItem(value: entry.key, child: Text(entry.value)),
                 ],
                 child: Container(
                   padding: const EdgeInsets.all(10),
@@ -94,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       Text(
-                        _language,
+                        language.toUpperCase(),
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: green,
@@ -106,9 +112,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              const CircleAvatar(
-                backgroundColor: Color(0xFFCDEAD9),
-                child: Icon(Icons.person, color: green),
+              IconButton.filledTonal(
+                tooltip: strings.profile,
+                onPressed: () => _selectTab(3),
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xFFCDEAD9),
+                ),
+                icon: const Icon(Icons.person, color: green),
               ),
             ],
           ),
@@ -117,9 +127,12 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _statusChip('Offline Preview'),
-              const Text(
-                'DIV 04 · PEDRO',
-                style: TextStyle(fontSize: 10, letterSpacing: 1.2, color: dark),
+              Flexible(
+                child: Text(
+                  widget.session.division.label(strings),
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontSize: 11, color: dark),
+                ),
               ),
             ],
           ),
@@ -142,13 +155,15 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Icon(Icons.wb_sunny_outlined, color: green, size: 19),
               SizedBox(width: 8),
-              Text(
-                'MORNING MUSTER · SHIFT 1',
-                style: TextStyle(
-                  color: green,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
+              Expanded(
+                child: Text(
+                  'MORNING MUSTER · SHIFT 1',
+                  style: TextStyle(
+                    color: green,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                  ),
                 ),
               ),
             ],
@@ -174,15 +189,15 @@ class _HomeScreenState extends State<HomeScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.location_on_outlined, color: green, size: 28),
-                SizedBox(width: 10),
+                const Icon(Icons.location_on_outlined, color: green, size: 28),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Active Assignment',
                         style: TextStyle(
                           fontSize: 11,
@@ -190,8 +205,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       Text(
-                        'Highland Valley · Pedro Div 04B',
-                        style: TextStyle(
+                        widget.session.division.label(
+                          AppLocalizations.of(context)!,
+                        ),
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: dark,
@@ -200,7 +217,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                Icon(Icons.keyboard_arrow_down, color: green),
               ],
             ),
           ),
@@ -695,34 +711,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _placeholder(String title) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.construction_outlined, size: 55, color: green),
-          const SizedBox(height: 12),
-          Text(
-            '$title Module',
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: dark,
-            ),
-          ),
-          const Text('Coming soon'),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
     final pages = <Widget>[
       _homeContent(),
       const AttendanceScreen(),
       WorkersScreen(onMarkAttendance: () => _selectTab(1)),
-      _placeholder('Profile'),
+      PopScope<void>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _selectTab(0);
+        },
+        child: ProfileScreen(
+          session: widget.session,
+          onSignOut: widget.onSignOut,
+        ),
+      ),
     ];
 
     return Scaffold(
@@ -740,26 +745,26 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: _selectTab,
         indicatorColor: const Color(0xFFCDEAD9),
         backgroundColor: Colors.white,
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Home',
+            icon: const Icon(Icons.dashboard_outlined),
+            selectedIcon: const Icon(Icons.dashboard),
+            label: strings.home,
           ),
           NavigationDestination(
-            icon: Icon(Icons.how_to_reg_outlined),
-            selectedIcon: Icon(Icons.how_to_reg),
-            label: 'Attendance',
+            icon: const Icon(Icons.how_to_reg_outlined),
+            selectedIcon: const Icon(Icons.how_to_reg),
+            label: strings.attendance,
           ),
           NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'Workers',
+            icon: const Icon(Icons.groups_outlined),
+            selectedIcon: const Icon(Icons.groups),
+            label: strings.workers,
           ),
           NavigationDestination(
-            icon: Icon(Icons.manage_accounts_outlined),
-            selectedIcon: Icon(Icons.manage_accounts),
-            label: 'Profile',
+            icon: const Icon(Icons.manage_accounts_outlined),
+            selectedIcon: const Icon(Icons.manage_accounts),
+            label: strings.profile,
           ),
         ],
       ),
