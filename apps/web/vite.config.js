@@ -8,6 +8,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    // Forward API calls to the workspace backend (cd backend; npm run api).
+    proxy: {
+      '/api': process.env.ESTATE_API_URL || 'http://127.0.0.1:8788',
+    },
+  },
+  preview: {
+    proxy: {
+      '/api': process.env.ESTATE_API_URL || 'http://127.0.0.1:8788',
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

@@ -12,6 +12,9 @@ import {
   UserRound,
   Globe2,
   MapPin,
+  Trash2,
+  ListChecks,
+  Power,
 } from "lucide-react";
 import {
   DIVISIONS,
@@ -152,7 +155,7 @@ function EntryValues({ initial, t, person, onSubmit }) {
           />
         </Field>
       </div>
-      <p className="muted">Entries are saved on this device for the demo.</p>
+      <p className="muted">Entries sync to the estate server and are kept on this device when offline.</p>
       <button className="btn primary full">
         <Check size={16} />
         {t.save}
@@ -160,7 +163,13 @@ function EntryValues({ initial, t, person, onSubmit }) {
     </form>
   );
 }
-function WorkerForm({ worker, close, commit }) {
+function WorkerForm({ worker, close, commit, data, canDelete }) {
+  const [confirm, setConfirm] = useState(false);
+  const blocked =
+    worker &&
+    (worker.seed != null ||
+      Object.keys(data.changes).some((k) => k.endsWith("/" + worker.id)) ||
+      data.sheets.some((s) => s.rows.some((r) => r.id === worker.id)));
   return (
     <Modal title={worker ? "Edit worker" : "Add worker"} close={close}>
       <form
@@ -247,6 +256,171 @@ function WorkerForm({ worker, close, commit }) {
         </p>
         <button className="btn primary full">Save worker</button>
       </form>
+      {worker && canDelete && (
+        <div className="danger-zone">
+          {blocked ? (
+            <p className="muted">
+              This worker has attendance or wage history, so they can only be
+              deactivated, not deleted.
+            </p>
+          ) : confirm ? (
+            <>
+              <p className="error" role="alert">
+                Delete {worker.name} permanently?
+              </p>
+              <div className="actions">
+                <button className="btn" onClick={() => setConfirm(false)}>
+                  Cancel
+                </button>
+                <button
+                  className="btn reject"
+                  onClick={() => {
+                    commit(
+                      (s) => ({
+                        ...s,
+                        workers: s.workers.filter((w) => w.id !== worker.id),
+                      }),
+                      "Worker deleted",
+                      worker.name + " · " + worker.id,
+                      "Workers",
+                    );
+                    close();
+                  }}
+                >
+                  <Trash2 size={15} />
+                  Delete worker
+                </button>
+              </div>
+            </>
+          ) : (
+            <button className="btn reject full" onClick={() => setConfirm(true)}>
+              <Trash2 size={15} />
+              Delete worker
+            </button>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
+function BulkAttendance({ data, date, division, close, commit }) {
+  const [div, setDiv] = useState(
+      DIVISIONS.includes(division) ? division : DIVISIONS[0],
+    ),
+    [day, setDay] = useState(date),
+    [status, setStatus] = useState("Present"),
+    [overwrite, setOverwrite] = useState(false);
+  const targets = data.workers.filter(
+    (w) =>
+      w.active &&
+      w.division === div &&
+      (overwrite || entry(w, day, data.changes).status === "Unmarked"),
+  );
+  return (
+    <Modal title="Bulk attendance" close={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!targets.length) return;
+          const f = new FormData(e.currentTarget);
+          const value = {
+            status,
+            kg: status === "Absent" ? 0 : Number(f.get("kg")),
+            block: String(f.get("block") || "").trim(),
+          };
+          commit(
+            (s) => ({
+              ...s,
+              changes: {
+                ...s.changes,
+                ...Object.fromEntries(
+                  targets.map((w) => [day + "/" + w.id, value]),
+                ),
+              },
+            }),
+            "Bulk attendance saved",
+            targets.length + " workers · " + div + " · " + day,
+            "Attendance",
+          );
+          close();
+        }}
+      >
+        <div className="form-grid">
+          <Field label="Date">
+            <input
+              type="date"
+              required
+              value={day}
+              onChange={(e) => e.target.value && setDay(e.target.value)}
+            />
+          </Field>
+          <Field label="Division">
+            <select value={div} onChange={(e) => setDiv(e.target.value)}>
+              {DIVISIONS.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <fieldset>
+          <legend>Attendance</legend>
+          <div className="segments">
+            {["Present", "Half-day", "Absent"].map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={s === status}
+                className={s === status ? "chosen" : ""}
+                onClick={() => setStatus(s)}
+              >
+                {s === status && <Check size={14} />} {s}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="form-grid">
+          <Field label="Harvest per worker (kg)">
+            <input
+              name="kg"
+              type="number"
+              step=".1"
+              min="0"
+              max="500"
+              required
+              disabled={status === "Absent"}
+              key={status}
+              defaultValue={
+                status === "Half-day" ? data.rates.norm / 2 : data.rates.norm
+              }
+            />
+          </Field>
+          <Field label="Field / block">
+            <input
+              name="block"
+              maxLength={40}
+              placeholder="Block 1"
+              required={status !== "Absent"}
+            />
+          </Field>
+        </div>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={overwrite}
+            onChange={(e) => setOverwrite(e.target.checked)}
+          />
+          Overwrite workers who already have an entry for this day
+        </label>
+        <p className="muted">
+          {targets.length
+            ? `This will record ${targets.length} active worker${targets.length === 1 ? "" : "s"} in ${div}.`
+            : "Every active worker in this division already has an entry for this day."}
+        </p>
+        <button className="btn primary full" disabled={!targets.length}>
+          <ListChecks size={16} />
+          Record {targets.length} workers
+        </button>
+      </form>
     </Modal>
   );
 }
@@ -259,6 +433,7 @@ export default function Fieldwork({
   openEntry,
   canEditStaff,
   canEnter,
+  canDelete,
 }) {
   const [query, setQuery] = useState(""),
     [div, setDiv] = useState("All divisions"),
@@ -317,10 +492,18 @@ export default function Fieldwork({
             </h2>
           </div>
           {!directory && canEnter && (
-            <button className="btn primary" onClick={() => openEntry()}>
-              <Plus size={15} />
-              Field entry
-            </button>
+            <div className="actions inline">
+              {!harvest && (
+                <button className="btn" onClick={() => setModal({ bulk: true })}>
+                  <ListChecks size={15} />
+                  Bulk attendance
+                </button>
+              )}
+              <button className="btn primary" onClick={() => openEntry()}>
+                <Plus size={15} />
+                Field entry
+              </button>
+            </div>
           )}
         </div>
         <div className="filters">
@@ -420,16 +603,44 @@ export default function Fieldwork({
                       </td>
                       <td>
                         {(directory ? canEditStaff : canEnter) ? (
-                          <button
-                            className="table-action"
-                            onClick={() =>
-                              directory
-                                ? setModal({ worker: w })
-                                : openEntry(w.id)
-                            }
-                          >
-                            Edit <ArrowRight size={13} />
-                          </button>
+                          <div className="row-actions">
+                            <button
+                              className="table-action"
+                              onClick={() =>
+                                directory
+                                  ? setModal({ worker: w })
+                                  : openEntry(w.id)
+                              }
+                            >
+                              Edit <ArrowRight size={13} />
+                            </button>
+                            {directory && (
+                              <button
+                                className="table-action muted-action"
+                                title={w.active ? "Deactivate worker" : "Reactivate worker"}
+                                onClick={() =>
+                                  commit(
+                                    (s) => ({
+                                      ...s,
+                                      workers: s.workers.map((x) =>
+                                        x.id === w.id
+                                          ? { ...x, active: !x.active }
+                                          : x,
+                                      ),
+                                    }),
+                                    w.active
+                                      ? "Worker deactivated"
+                                      : "Worker reactivated",
+                                    w.name + " · " + w.id,
+                                    "Workers",
+                                  )
+                                }
+                              >
+                                <Power size={13} />
+                                {w.active ? "Deactivate" : "Activate"}
+                              </button>
+                            )}
+                          </div>
                         ) : (
                           "—"
                         )}
@@ -473,11 +684,20 @@ export default function Fieldwork({
           </div>
         </div>
       </section>
-      {modal && (
+      {modal?.bulk && (
+        <BulkAttendance
+          {...{ data, date, commit }}
+          division={div}
+          close={() => setModal(null)}
+        />
+      )}
+      {modal && !modal.bulk && (
         <WorkerForm
           worker={modal.worker}
           close={() => setModal(null)}
           commit={commit}
+          data={data}
+          canDelete={canDelete}
         />
       )}
     </>

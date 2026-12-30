@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import './App.css'
 import Workspace from '../components/Workspace'
 import Overview from '../components/Overview'
 import Fieldwork, { FieldEntry } from '../components/Fieldwork'
