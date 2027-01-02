@@ -205,4 +205,21 @@ public sealed class WorkspaceApiTests
         var json = await res.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Not found", json.GetProperty("error").GetString());
     }
+
+    [Fact]
+    public void NormalizesPostgresUriConnectionStrings()
+    {
+        var normalized = PostgresConnectionString.Normalize(
+            "postgres://user123:pass%23456@db.prisma.io:5432/postgres?sslmode=require");
+        var csb = new Npgsql.NpgsqlConnectionStringBuilder(normalized);
+        Assert.Equal("db.prisma.io", csb.Host);
+        Assert.Equal(5432, csb.Port);
+        Assert.Equal("postgres", csb.Database);
+        Assert.Equal("user123", csb.Username);
+        Assert.Equal("pass#456", csb.Password);
+        Assert.Equal(Npgsql.SslMode.Require, csb.SslMode);
+
+        var ado = "Host=localhost;Port=5432;Database=estatetrack;Username=postgres;Password=postgres";
+        Assert.Equal(ado, PostgresConnectionString.Normalize(ado));
+    }
 }

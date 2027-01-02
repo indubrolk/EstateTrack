@@ -5,3 +5,5 @@ obj/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+appsettings.Local.json
+.env

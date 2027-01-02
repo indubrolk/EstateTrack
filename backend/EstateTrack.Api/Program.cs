@@ -9,6 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Load optional gitignored local overrides (e.g. Prisma Postgres credentials).
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 // Honor ASPNETCORE_URLS, or fall back to API_PORT / PORT / 8788 on loopback.
 if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
 {
@@ -37,9 +40,10 @@ builder.Services.AddCors(options =>
     });
 });
 
-var connectionString = builder.Configuration["DATABASE_URL"]
+var rawConnectionString = builder.Configuration["DATABASE_URL"]
     ?? builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Host=localhost;Port=5432;Database=estatetrack;Username=postgres;Password=postgres";
+var connectionString = PostgresConnectionString.Normalize(rawConnectionString);
 
 var demoPin = builder.Configuration["ESTATE_DEMO_PIN"]
     ?? builder.Configuration["Estate:DemoPin"]
