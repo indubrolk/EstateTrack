@@ -114,7 +114,7 @@ public sealed class SyncLedgerTests
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
 
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
-        var accepted = body.GetProperty("accepted_ids").EnumerateArray().Select(e => e.GetString()).ToArray();
+        var accepted = body.GetProperty("accepted_ids").EnumerateArray().Select(e => e.GetString()!).ToArray();
         Assert.Equal([recordId], accepted);
     }
 }
