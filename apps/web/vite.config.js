@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Forward API calls to the workspace backend (cd backend; npm run api).
+    // Forward API calls to the .NET workspace backend (cd backend; dotnet run --project EstateTrack.Api).
     proxy: {
       '/api': process.env.ESTATE_API_URL || 'http://127.0.0.1:8788',
     },

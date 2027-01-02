@@ -1,4 +1,4 @@
-// Client for the EstateTrack workspace API (backend/api.mjs).
+// Client for the EstateTrack .NET workspace API (backend/EstateTrack.Api).
 // Changes are computed as a diff between workspace states, queued in an
 // on-device outbox and sent in order, so edits survive network drops.
 const BASE = (import.meta.env?.VITE_API_URL || "/api").replace(/\/$/, "");
